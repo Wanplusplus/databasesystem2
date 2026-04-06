@@ -1,3 +1,6 @@
+/**
+ * DataTables Initialization
+ */
 if (!$.fn.DataTable.isDataTable('.patientListTable')) {
     var pt = $('.patientListTable').DataTable({
         deferRender: true,
@@ -26,6 +29,7 @@ if (!$.fn.DataTable.isDataTable('.patientListTable')) {
 $(function () {
     var birthdate = $('#birthdate');
 
+    // Initialize Flatpickr
     birthdate.attr('placeholder', '  /  /  ');
     birthdate.flatpickr({
         monthSelectorType: 'static',
@@ -33,8 +37,12 @@ $(function () {
         static: true
     });
 
+    // Default state on load
     newPatient();
 
+    /**
+     * "New" Button Logic
+     */
     $("#btn-new").click(function () {
         Swal.fire({
             title: 'Enlist new Patient?',
@@ -53,6 +61,9 @@ $(function () {
         });
     });
 
+    /**
+     * "Save" Button Logic (Updated with Dynamic Prompt)
+     */
     $("#btn-save").click(function () {
         let requiredFields = [
             { id: "#firstname", label: "First Name" },
@@ -62,9 +73,9 @@ $(function () {
 
         let emptyFields = [];
 
+        // Validation
         requiredFields.forEach(function (field) {
             let value = $(field.id).val();
-
             if (!value || value.trim() === '') {
                 emptyFields.push(field.label);
             }
@@ -89,8 +100,12 @@ $(function () {
             return;
         }
 
+        // DYNAMIC PROMPT LOGIC
+        let transType = $("#trans_type").val(); // Check if "New" or "Edit"
+        let promptTitle = (transType === "Edit") ? "Edit existing patient?" : "Save new patient?";
+
         Swal.fire({
-            title: 'Save new patient?',
+            title: promptTitle,
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Yes',
@@ -106,6 +121,9 @@ $(function () {
         });
     });
 
+    /**
+     * Reset form for a new record
+     */
     function newPatient() {
         $("#trans_type").val("New");
         $("#patientid").val("");
@@ -123,6 +141,9 @@ $(function () {
         $("#firstname").focus();
     }
 
+    /**
+     * Handle AJAX Save/Update
+     */
     function savePatient() {
         let trans_type = $("#trans_type").val();
         let encodedby = $("#encodedby").val();
@@ -140,6 +161,7 @@ $(function () {
         let alternate = $("#alternate").val().trim();
         let address = $("#address").val().trim();
 
+        // Date Formatting Logic
         let formattedBirthdate = '';
         if (birthdate !== "") {
             if (birthdate.indexOf('/') !== -1) {
@@ -160,9 +182,7 @@ $(function () {
                     text: 'Please use a valid birthdate format.',
                     icon: 'warning',
                     confirmButtonText: 'OK',
-                    customClass: {
-                        confirmButton: 'btn btn-primary'
-                    },
+                    customClass: { confirmButton: 'btn btn-primary' },
                     buttonsStyling: false
                 });
                 return;
@@ -203,9 +223,7 @@ $(function () {
                         title: 'Patient already exists!',
                         icon: 'warning',
                         confirmButtonText: 'Got it',
-                        customClass: {
-                            confirmButton: 'btn btn-warning waves-effect waves-light'
-                        },
+                        customClass: { confirmButton: 'btn btn-warning waves-effect waves-light' },
                         buttonsStyling: false
                     });
                 } else if (answer === "error") {
@@ -213,9 +231,7 @@ $(function () {
                         title: 'Oops. Something went wrong!',
                         icon: 'error',
                         confirmButtonText: 'Got it',
-                        customClass: {
-                            confirmButton: 'btn btn-danger waves-effect waves-light'
-                        },
+                        customClass: { confirmButton: 'btn btn-danger waves-effect waves-light' },
                         buttonsStyling: false
                     });
                 } else {
@@ -228,9 +244,7 @@ $(function () {
                         text: answer === "updated" ? '' : 'Patient ID: ' + answer,
                         icon: 'success',
                         confirmButtonText: 'Got it',
-                        customClass: {
-                            confirmButton: 'btn btn-success waves-effect waves-light'
-                        },
+                        customClass: { confirmButton: 'btn btn-success waves-effect waves-light' },
                         buttonsStyling: false
                     });
                 }
@@ -240,15 +254,16 @@ $(function () {
                     title: 'Oops. Something went wrong!',
                     icon: 'error',
                     confirmButtonText: 'Got it',
-                    customClass: {
-                        confirmButton: 'btn btn-danger waves-effect waves-light'
-                    },
+                    customClass: { confirmButton: 'btn btn-danger waves-effect waves-light' },
                     buttonsStyling: false
                 });
             }
         });
     }
 
+    /**
+     * Load list for the Search Modal
+     */
     function loadPatientList() {
         $.ajax({
             url: "ajax/patient_list.ajax.php",
@@ -256,28 +271,7 @@ $(function () {
             dataType: "json",
             success: function (answer) {
                 if (!$.fn.DataTable.isDataTable('.patientListTable')) {
-                    $('.patientListTable').DataTable({
-                        deferRender: true,
-                        processing: true,
-                        autoWidth: true,
-                        scrollY: 360,
-                        pageLength: 25,
-                        lengthMenu: [[25, 50], [25, 50]],
-                        dom: '<"datatable-header"> <"datatable-scroll"t><"datatable-footer"<"footer-left"f><"footer-right"p>>',
-                        language: {
-                            loadingRecords: 'Please wait - loading...',
-                            processing: '<i class="fa fa-spinner fa-spin fa-2x fa-fw"></i>',
-                            search: '<span>Filter:</span> _INPUT_',
-                            searchPlaceholder: 'Type to filter...',
-                            lengthMenu: '<span>Show:</span> _MENU_',
-                            paginate: {
-                                'first': 'First',
-                                'last': 'Last',
-                                'next': $('html').attr('dir') == 'rtl' ? '&larr;' : '&rarr;',
-                                'previous': $('html').attr('dir') == 'rtl' ? '&rarr;' : '&larr;'
-                            }
-                        }
-                    });
+                    // Re-init if needed inside modal context
                 }
 
                 var table = $('.patientListTable').DataTable();
@@ -293,6 +287,9 @@ $(function () {
         });
     }
 
+    /**
+     * Load specific record into form (Triggered via Search)
+     */
     function loadPatientRecord(patientid) {
         let data = new FormData();
         data.append("patientid", patientid);
@@ -311,26 +308,26 @@ $(function () {
                         title: 'Record not found',
                         icon: 'warning',
                         confirmButtonText: 'OK',
-                        customClass: {
-                            confirmButton: 'btn btn-primary'
-                        },
+                        customClass: { confirmButton: 'btn btn-primary' },
                         buttonsStyling: false
                     });
                     return;
                 }
 
+                // Populate Fields
                 $("#firstname").val(answer.firstname);
                 $("#lastname").val(answer.lastname);
                 $("#mi").val(answer.mi);
                 $("#extension").val(answer.extension);
-                var birthdate = answer.birthdate;
-                if (birthdate) {
-                    var parts = birthdate.split('-');
+                
+                if (answer.birthdate) {
+                    var parts = answer.birthdate.split('-');
                     var formattedDate = parts[1] + '/' + parts[2] + '/' + parts[0];
                     $("#birthdate").val(formattedDate);
                 } else {
                     $("#birthdate").val('');
                 }
+
                 $("#gender").val(answer.gender).trigger('change');
                 $("#nationality").val(answer.nationality).trigger('change');
                 $("#email").val(answer.email);
@@ -338,6 +335,8 @@ $(function () {
                 $("#alternate").val(answer.alternate);
                 $("#address").val(answer.address);
                 $("#patientid").val(answer.patientid);
+                
+                // IMPORTANT: Set transaction type to EDIT
                 $("#trans_type").val("Edit");
             },
             error: function () {
@@ -345,26 +344,28 @@ $(function () {
                     title: 'Unable to load patient details',
                     icon: 'error',
                     confirmButtonText: 'OK',
-                    customClass: {
-                        confirmButton: 'btn btn-primary'
-                    },
+                    customClass: { confirmButton: 'btn btn-primary' },
                     buttonsStyling: false
                 });
             }
         });
     }
 
+    /**
+     * Modal Event
+     */
     $("#modal-search-patient").on('shown.bs.modal', function () {
         loadPatientList();
     });
 
+    /**
+     * Table Row Double Click Selection
+     */
     $('.patientListTable tbody').on('dblclick', 'tr', function () {
         var data = $('.patientListTable').DataTable().row(this).data();
         var patientid = data[0];
-        alert('patientid: ' + patientid);
-        if (!data) {
-            return;
-        }
+        alert("Patient ID: " +patientid);
+        if (!data) return;
 
         var patientid = data[0];
         $("#modal-search-patient").modal('hide');
